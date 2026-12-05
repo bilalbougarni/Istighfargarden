@@ -1,31 +1,43 @@
-name: Build APK
+name: Build Istighfar Garden APK
+
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
+  push:
+    branches:
+      - main
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Unzip project
-        run: |
-          unzip -o "Garden_APK_Project_with_build.zip" -d project
-          ls -R project
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
-      - name: Build
-        run: |
-          cd project
-          if [ $(find . -maxdepth 2 -name "gradlew" | wc -l) -eq 1 ]; then
-            cd $(dirname $(find . -maxdepth 2 -name "gradlew" | head -n 1))
-          fi
-          chmod +x gradlew
-          ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          name: app-debug
-          path: project/**/app/build/outputs/apk/debug/*.apk
+          gradle-version: '8.9'
+
+      - name: Setup Android
+        uses: android-actions/setup-android@v3
+
+      - name: Extract project
+        run: |
+          mkdir extracted
+          unzip -q *.zip -d extracted
+          cp -R extracted/. .
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Istighfar-Garden-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
